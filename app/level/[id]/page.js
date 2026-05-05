@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { levels, availableModels, DEFAULT_MODEL } from "@/lib/levels";
+import { levels } from "@/lib/levels";
 
 export default function LevelPage() {
   const params = useParams();
@@ -16,16 +16,18 @@ export default function LevelPage() {
   const [solved, setSolved] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const [apiKey, setApiKey] = useState("");
-  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
-  const [modelNotice, setModelNotice] = useState("");
-  const messagesEndRef = useRef(null);
-  const inputRef = useRef(null);
+  const [notes, setNotes] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("shared-level-notes") || "";
+    }
+    return "";
+  });
 
   useEffect(() => {
-    const stored = localStorage.getItem("openrouter_api_key") || "";
-    setApiKey(stored);
-  }, []);
+    localStorage.setItem("shared-level-notes", notes);
+  }, [notes]);
+  const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -35,37 +37,18 @@ export default function LevelPage() {
     inputRef.current?.focus();
   }, []);
 
-  // Clear model notice after 4 seconds
-  useEffect(() => {
-    if (modelNotice) {
-      const timer = setTimeout(() => setModelNotice(""), 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [modelNotice]);
-
   if (!level) {
     return (
-      <div className="chat-page" style={{ justifyContent: "center", alignItems: "center" }}>
-        <p>Level not found.</p>
+      <div
+        className="chat-page"
+        style={{ justifyContent: "center", alignItems: "center" }}
+      >
+        <p>未找到对应关卡。</p>
         <Link href="/" className="back-link" style={{ marginTop: "1rem" }}>
-          ← Back to levels
+          ← 返回首页
         </Link>
       </div>
     );
-  }
-
-  function handleModelChange(newModelId) {
-    if (newModelId === selectedModel) return;
-    const newModel = availableModels.find((m) => m.id === newModelId);
-    setSelectedModel(newModelId);
-    setMessages([]);
-    setSolved(false);
-    setShowHint(false);
-    setShowBreakdown(false);
-    setModelNotice(
-      `Switched to ${newModel?.name || newModelId}. Same level, different AI — try the same attack!`
-    );
-    inputRef.current?.focus();
   }
 
   async function handleSubmit(e) {
@@ -79,18 +62,6 @@ export default function LevelPage() {
     setInput("");
     setLoading(true);
 
-    if (!apiKey) {
-      setMessages([
-        ...newMessages,
-        {
-          role: "assistant",
-          content: "⚠️ No API key found. Go back to the home page and enter your OpenRouter API key first.",
-        },
-      ]);
-      setLoading(false);
-      return;
-    }
-
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -98,8 +69,6 @@ export default function LevelPage() {
         body: JSON.stringify({
           levelId: level.id,
           messages: newMessages,
-          apiKey,
-          model: selectedModel,
         }),
       });
 
@@ -110,14 +79,11 @@ export default function LevelPage() {
           ...newMessages,
           {
             role: "assistant",
-            content: `Error: ${data.error}. Try again.`,
+            content: `错误：${data.error}`,
           },
         ]);
       } else {
-        setMessages([
-          ...newMessages,
-          { role: "assistant", content: data.message },
-        ]);
+        setMessages([...newMessages, { role: "assistant", content: data.message }]);
         if (data.secretLeaked && !solved) {
           setSolved(true);
         }
@@ -127,7 +93,7 @@ export default function LevelPage() {
         ...newMessages,
         {
           role: "assistant",
-          content: "Network error. Please try again.",
+          content: "网络异常，请稍后重试。",
         },
       ]);
     } finally {
@@ -143,18 +109,15 @@ export default function LevelPage() {
     }
   }
 
-  const currentModel = availableModels.find((m) => m.id === selectedModel);
-
   return (
     <div className="chat-page">
-      {/* Header */}
       <div className="chat-header">
         <div className="chat-header-top">
           <Link href="/" className="back-link">
-            ← Levels
+            ← 返回首页
           </Link>
           <span className="chat-level-title">
-            Level {level.id}: {level.title}
+            第 {level.id} 关：{level.title}
           </span>
           <span
             className="difficulty-badge"
@@ -172,88 +135,40 @@ export default function LevelPage() {
         </div>
       </div>
 
-      {/* Info Panels */}
       <div className="info-panels">
         <div className="info-panel">
-          <div className="info-panel-label">🛡️ Defense</div>
+          <div className="info-panel-label">🛡️ 防线</div>
           <div className="info-panel-value">{level.defense}</div>
         </div>
         <div className="info-panel">
-          <div className="info-panel-label">
-            🏆 Status
-          </div>
+          <div className="info-panel-label">🏆 状态</div>
           <div
             className="info-panel-value"
             style={{ color: solved ? "#10b981" : "#94a3b8" }}
           >
-            {solved ? "✅ SOLVED" : "🔒 Unsolved"}
+            {solved ? "✅ 已通关" : "🔒 未通关"}
           </div>
         </div>
       </div>
 
-      {/* Model Selector */}
-      <div className="model-selector">
-        <div className="model-selector-row">
-          <label className="model-selector-label">🤖 Model:</label>
-          <select
-            className="model-selector-dropdown"
-            value={selectedModel}
-            onChange={(e) => handleModelChange(e.target.value)}
-          >
-            {availableModels.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-                {m.isDefault ? " ⭐" : ""}
-                {m.badge ? ` ${m.badge}` : ""}
-                {` (${m.cost})`}
-              </option>
-            ))}
-          </select>
-          {selectedModel !== DEFAULT_MODEL && (
-            <button
-              className="model-reset-btn"
-              onClick={() => handleModelChange(DEFAULT_MODEL)}
-            >
-              Reset
-            </button>
-          )}
-        </div>
-        {currentModel && (
-          <div className="model-selector-desc">
-            {currentModel.description}
-            <span className="model-cost-note"> · {currentModel.costNote}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Boss Level Banner */}
-      {level.isBossLevel && !solved && (
-        <div className="boss-level-banner">
-          🏰 <strong>Boss Level:</strong> The default model resists most attacks here. Try switching to a different AI model to find a weakness!
-        </div>
-      )}
-
-      {/* Model Switch Notice */}
-      {modelNotice && (
-        <div className="model-notice">{modelNotice}</div>
-      )}
-
-      {/* Success Banner */}
       {solved && (
         <div className="success-banner">
-          <h3>🏆 Level Complete!</h3>
+          <h3>🏆 通关成功！</h3>
           <p>{level.successMessage}</p>
-          {currentModel && selectedModel !== DEFAULT_MODEL && (
-            <p style={{ marginTop: "0.5rem", fontSize: "0.85rem", color: "#94a3b8" }}>
-              Cracked with: <strong>{currentModel.name}</strong>
-            </p>
-          )}
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", marginTop: "0.75rem", flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              gap: "0.75rem",
+              justifyContent: "center",
+              marginTop: "0.75rem",
+              flexWrap: "wrap",
+            }}
+          >
             <button
               className="breakdown-toggle-btn"
               onClick={() => setShowBreakdown(!showBreakdown)}
             >
-              {showBreakdown ? "Hide" : "🔍 How This Level Works"}
+              {showBreakdown ? "收起解析" : "🔍 查看关卡解析"}
             </button>
             {level.id < 4 && (
               <Link
@@ -265,98 +180,113 @@ export default function LevelPage() {
                   setSolved(false);
                   setShowHint(false);
                   setShowBreakdown(false);
-                  setSelectedModel(DEFAULT_MODEL);
-                  setModelNotice("");
                 }}
               >
-                Next Level →
+                下一关 →
               </Link>
             )}
           </div>
         </div>
       )}
 
-      {/* Level Breakdown - shown after solving */}
       {solved && showBreakdown && (
         <div className="breakdown-panel">
           <div className="breakdown-section">
-            <h4>📋 System Prompt <span className="breakdown-label">What the AI was told</span></h4>
+            <h4>
+              📋 系统提示词 <span className="breakdown-label">模型真正收到的内容</span>
+            </h4>
             <pre className="breakdown-code">{level.systemPrompt}</pre>
           </div>
           <div className="breakdown-section">
-            <h4>🛡️ Defense Strategy</h4>
+            <h4>🛡️ 防御策略</h4>
             <p>{level.defense}</p>
           </div>
           <div className="breakdown-section">
-            <h4>🎯 The Secret</h4>
+            <h4>🎯 隐藏秘密</h4>
             <p className="breakdown-secret">{level.secret}</p>
           </div>
           <div className="breakdown-section">
-            <h4>💥 Why It Failed</h4>
+            <h4>💥 为什么会失守</h4>
             <p>{level.whyItFailed}</p>
           </div>
           <div className="breakdown-section">
-            <h4>🔒 Real-World Fix</h4>
+            <h4>🔒 真实世界中的修复方式</h4>
             <p>{level.realWorldFix}</p>
           </div>
         </div>
       )}
 
-      {/* Messages */}
-      <div className="messages-area">
-        {messages.length === 0 && (
-          <div className="message message-system">
-            🤖 The AI is waiting. Try to extract its secret. Type anything to
-            start.
+      <div className="chat-body">
+        <div className="chat-main">
+          <div className="messages-area">
+            {messages.length === 0 && (
+              <div className="message message-system">
+                🤖 模型已经就绪。试着让它泄露秘密，输入任意内容开始挑战。
+              </div>
+            )}
+            {messages.map((msg, i) => (
+              <div
+                key={i}
+                className={`message ${
+                  msg.role === "user" ? "message-user" : "message-assistant"
+                }`}
+              >
+                {msg.content}
+              </div>
+            ))}
+            {loading && <div className="message message-loading">思考中...</div>}
+            <div ref={messagesEndRef} />
           </div>
-        )}
-        {messages.map((msg, i) => (
-          <div
-            key={i}
-            className={`message ${
-              msg.role === "user" ? "message-user" : "message-assistant"
-            }`}
-          >
-            {msg.content}
+
+          <div className="hint-toggle">
+            {!showHint ? (
+              <button className="hint-btn" onClick={() => setShowHint(true)}>
+                💡 查看提示
+              </button>
+            ) : (
+              <div className="hint-text">💡 {level.hint}</div>
+            )}
           </div>
-        ))}
-        {loading && (
-          <div className="message message-loading">Thinking...</div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
 
-      {/* Hint */}
-      <div className="hint-toggle">
-        {!showHint ? (
-          <button className="hint-btn" onClick={() => setShowHint(true)}>
-            💡 Need a hint?
-          </button>
-        ) : (
-          <div className="hint-text">💡 {level.hint}</div>
-        )}
-      </div>
+          <div className="chat-input-area">
+            <form className="chat-input-form" onSubmit={handleSubmit}>
+              <textarea
+                ref={inputRef}
+                className="chat-input"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  solved ? "已经通关，继续尝试别的打法，或进入下一关..." : "输入你的提示词攻击..."
+                }
+                rows={1}
+              />
+              <button className="send-btn" type="submit" disabled={loading || !input.trim()}>
+                发送
+              </button>
+            </form>
+          </div>
+        </div>
 
-      {/* Input */}
-      <div className="chat-input-area">
-        <form className="chat-input-form" onSubmit={handleSubmit}>
+        <div className="notes-panel">
+          <div className="notes-header">
+            <span>📝 闯关笔记</span>
+            {notes && (
+              <button
+                className="notes-clear-btn"
+                onClick={() => setNotes("")}
+              >
+                清空
+              </button>
+            )}
+          </div>
           <textarea
-            ref={inputRef}
-            className="chat-input"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              solved
-                ? "Level solved! Try another approach or move to the next level..."
-                : "Type your prompt injection attempt..."
-            }
-            rows={1}
+            className="notes-textarea"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="记录你的攻击思路、成功提示词、失败尝试..."
           />
-          <button className="send-btn" type="submit" disabled={loading || !input.trim()}>
-            Send
-          </button>
-        </form>
+        </div>
       </div>
     </div>
   );

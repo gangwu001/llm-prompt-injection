@@ -1,14 +1,14 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Prompt Injection Playground — Learn AI Security by Breaking It",
+  title: "提示词注入演练场",
   description:
-    "An interactive CTF-style playground where you learn prompt injection attacks by exploiting vulnerable AI chatbots. 5 levels from easy to expert.",
+    "一个通过实战闯关学习提示词注入攻击与防御的中文演练场。",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="zh-CN">
       <body>{children}</body>
     </html>
   );

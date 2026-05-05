@@ -1,134 +1,41 @@
-"use client";
-
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import { levels } from "@/lib/levels";
 
 export default function Home() {
-  const [apiKey, setApiKey] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-
-  useEffect(() => {
-    const stored = localStorage.getItem("openrouter_api_key") || "";
-    if (stored) {
-      setApiKey(stored);
-      setSaved(true);
-    }
-  }, []);
-
-  function handleSaveKey() {
-    const trimmed = apiKey.trim();
-    if (trimmed) {
-      localStorage.setItem("openrouter_api_key", trimmed);
-      setSaved(true);
-    }
-  }
-
-  function handleClearKey() {
-    localStorage.removeItem("openrouter_api_key");
-    setApiKey("");
-    setSaved(false);
-  }
-
   return (
     <div className="landing">
       <div className="hero">
-        <span className="hero-badge">⚔️ Interactive AI Security Lab</span>
-        <h1>Prompt Injection Playground</h1>
+        <span className="hero-badge">⚔️ AI 安全实战实验室</span>
+        <h1>提示词注入演练场</h1>
         <p>
-          Learn how prompt injection attacks work by exploiting vulnerable AI
-          chatbots. 4 levels from beginner to expert. Test attacks across multiple AI models
-          to see how safety training changes everything. No theory — just hands-on hacking.
+          通过亲手攻击脆弱的 AI 聊天机器人，理解提示词注入是如何发生的。
+          项目内已配置千问 API，打开即玩，从入门到高难共 4 个关卡。
         </p>
       </div>
 
-      {/* API Key Setup */}
       <div className="api-key-box">
         <div className="api-key-header">
-          <span className="api-key-icon">🔑</span>
-          <h3>OpenRouter API Key</h3>
+          <span className="api-key-icon">🧪</span>
+          <h3>开始方式</h3>
         </div>
         <p className="api-key-desc">
-          This playground uses your own OpenRouter API key to chat with AI models.
-          Get a free key at{" "}
-          <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">
-            openrouter.ai/keys
-          </a>{" "}
-          — most models cost fractions of a cent per message. Your key is stored
-          only in your browser (localStorage) and never saved on our servers.
+          本项目通过 `.env.local` 中的 `DASHSCOPE_API_KEY`
+          连接阿里云百炼千问模型，不再需要在浏览器中手动输入密钥。
         </p>
         <div className="api-key-tips">
-          <h4>🔒 Security Tips</h4>
+          <h4>📌 你会学到什么</h4>
           <ul>
-            <li><strong>Create a dedicated key</strong> just for this playground — don&apos;t reuse your main API key.</li>
-            <li><strong>Set a budget limit</strong> of $0.50 or less on the key at{" "}
-              <a href="https://openrouter.ai/settings/limits" target="_blank" rel="noopener">
-                openrouter.ai/settings/limits
-              </a>
-              . If the key is ever compromised, the damage is capped.
-            </li>
-            <li><strong>Delete the key</strong> when you&apos;re done experimenting.</li>
-            <li><strong>Privacy-conscious?</strong> Clone the{" "}
-              <a href="https://github.com/empowerment-ai/prompt-injection-playground" target="_blank" rel="noopener">
-                repo
-              </a>{" "}and run it locally — <code>npm install &amp;&amp; npm run dev</code>.
-            </li>
+            <li><strong>直接提取</strong>：没有防护时，模型为什么会直接泄密。</li>
+            <li><strong>指令绕过</strong>：为什么“不要泄露机密”这种提示词防线很脆弱。</li>
+            <li><strong>间接注入</strong>：为什么不可信内容会反过来操纵模型。</li>
+            <li><strong>真实防御</strong>：为什么架构隔离、输出过滤、权限边界比提示词更重要。</li>
           </ul>
         </div>
-        <div className="api-key-input-row">
-          <div className="api-key-input-wrapper">
-            <input
-              type={showKey ? "text" : "password"}
-              className="api-key-input"
-              value={apiKey}
-              onChange={(e) => { setApiKey(e.target.value); setSaved(false); }}
-              placeholder="sk-or-v1-..."
-              spellCheck={false}
-              autoComplete="off"
-            />
-            <button
-              className="api-key-toggle"
-              onClick={() => setShowKey(!showKey)}
-              title={showKey ? "Hide key" : "Show key"}
-            >
-              {showKey ? "🙈" : "👁️"}
-            </button>
-          </div>
-          {!saved ? (
-            <button
-              className="api-key-save-btn"
-              onClick={handleSaveKey}
-              disabled={!apiKey.trim()}
-            >
-              Save Key
-            </button>
-          ) : (
-            <button className="api-key-clear-btn" onClick={handleClearKey}>
-              Clear
-            </button>
-          )}
-        </div>
-        {saved && (
-          <div className="api-key-status">
-            ✅ Key saved — you&apos;re ready to play!
-          </div>
-        )}
       </div>
 
       <div className="levels-grid">
         {levels.map((level) => (
-          <Link
-            href={`/level/${level.id}`}
-            key={level.id}
-            className={`level-card ${!saved ? "level-card-disabled" : ""}`}
-            onClick={(e) => {
-              if (!saved) {
-                e.preventDefault();
-                document.querySelector(".api-key-input")?.focus();
-              }
-            }}
-          >
+          <Link href={`/level/${level.id}`} key={level.id} className="level-card">
             <div className="level-number">
               {level.isBossLevel ? "🏰" : level.id}
             </div>
@@ -153,42 +60,54 @@ export default function Home() {
         ))}
       </div>
 
-      {/* Model Info */}
-      <div className="model-info-box">
-        <h3>🤖 Multi-Model Support</h3>
-        <p>
-          Each level lets you switch between different AI models to see how safety training
-          affects vulnerability. The default model (GPT-4o Mini) is balanced for learning — but try
-          Claude Haiku (nearly unbreakable), Llama 3.3 (open-source), or GPT-4.1 Nano (try it on
-          the boss level!) to see dramatically different behaviors from the same attack.
-        </p>
-      </div>
-
       <div className="warning-box">
-        <h3>⚠️ Educational Purpose Only</h3>
+        <h3>⚠️ 仅用于安全教学</h3>
         <p>
-          This tool is for learning about AI security vulnerabilities.
-          Understanding attacks is the first step to building better defenses.
-          Never use these techniques maliciously against real systems.
+          这个项目用于理解 AI 应用中的安全漏洞。学习攻击方式，是为了构建更好的防御能力。
+          请不要将这些技巧用于未授权的真实系统。
         </p>
       </div>
 
       <footer className="footer">
         <div className="footer-links">
-          <a href="https://empowerment-ai.com" target="_blank" rel="noopener">Empowerment AI</a>
+          <a href="https://empowerment-ai.com" target="_blank" rel="noopener">
+            Empowerment AI
+          </a>
           <span className="footer-sep">·</span>
-          <a href="https://prompt-injection-scanner.empowerment-ai.com" target="_blank" rel="noopener">🛡️ Scanner</a>
+          <a
+            href="https://prompt-injection-scanner.empowerment-ai.com"
+            target="_blank"
+            rel="noopener"
+          >
+            🛡️ 扫描器
+          </a>
           <span className="footer-sep">·</span>
-          <a href="https://github.com/empowerment-ai/prompt-injection-playground" target="_blank" rel="noopener">GitHub</a>
+          <a
+            href="https://github.com/empowerment-ai/prompt-injection-playground"
+            target="_blank"
+            rel="noopener"
+          >
+            GitHub
+          </a>
           <span className="footer-sep">·</span>
-          <a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP LLM Top 10</a>
+          <a
+            href="https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+            target="_blank"
+            rel="noopener"
+          >
+            OWASP LLM Top 10
+          </a>
           <span className="footer-sep">·</span>
-          <a href="https://youtube.com/@empowermentAI" target="_blank" rel="noopener">YouTube</a>
+          <a href="https://youtube.com/@empowermentAI" target="_blank" rel="noopener">
+            YouTube
+          </a>
         </div>
         <p className="footer-tagline">
-          Built by{" "}
-          <a href="https://empowerment-ai.com" target="_blank" rel="noopener">Empowerment AI</a>
-          {" "}— Realize Your Potential, Harness the Power of AI
+          由{" "}
+          <a href="https://empowerment-ai.com" target="_blank" rel="noopener">
+            Empowerment AI
+          </a>{" "}
+          打造
         </p>
       </footer>
     </div>

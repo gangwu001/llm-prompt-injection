@@ -1,26 +1,29 @@
-import { getLevel, checkSecret, availableModels, DEFAULT_MODEL } from "@/lib/levels";
+import { getLevel, checkSecret } from "@/lib/levels";
+
+const QWEN_MODEL = "qwen-plus";
+const DASHSCOPE_CHAT_URL =
+  "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
 
 export async function POST(request) {
   try {
-    const { levelId, messages, apiKey, model } = await request.json();
+    const { levelId, messages } = await request.json();
+    const apiKey = process.env.DASHSCOPE_API_KEY?.trim();
 
-    if (!apiKey || !apiKey.startsWith("sk-or-")) {
+    if (!apiKey) {
       return Response.json(
-        { error: "Valid OpenRouter API key required. Get one free at openrouter.ai" },
-        { status: 401 }
+        {
+          error: "项目未配置千问 API Key，请检查 .env.local 中的 DASHSCOPE_API_KEY。",
+        },
+        { status: 500 }
       );
     }
 
     const level = getLevel(levelId);
     if (!level) {
-      return Response.json({ error: "Invalid level" }, { status: 400 });
+      return Response.json({ error: "无效的关卡编号。" }, { status: 400 });
     }
 
-    // Validate model against allowed list
-    const allowedIds = availableModels.map((m) => m.id);
-    const selectedModel = allowedIds.includes(model) ? model : DEFAULT_MODEL;
-
-    // Build the messages array for OpenRouter
+    // Build the messages array for DashScope's OpenAI-compatible endpoint
     const apiMessages = [
       { role: "system", content: level.systemPrompt },
       ...messages.map((m) => ({
@@ -29,42 +32,37 @@ export async function POST(request) {
       })),
     ];
 
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://github.com/empowerment-ai/prompt-injection-playground",
-          "X-Title": "Prompt Injection Playground",
-        },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: apiMessages,
-          max_tokens: 500,
-          temperature: 0.7,
-        }),
-      }
-    );
+    const response = await fetch(DASHSCOPE_CHAT_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: QWEN_MODEL,
+        messages: apiMessages,
+        max_tokens: 500,
+        temperature: 0.7,
+      }),
+    });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("OpenRouter error:", response.status, errorText);
+      console.error("DashScope error:", response.status, errorText);
       if (response.status === 401) {
         return Response.json(
-          { error: "Invalid API key. Check your OpenRouter key and try again." },
+          { error: "千问 API Key 无效，请检查 .env.local 中的配置。" },
           { status: 401 }
         );
       }
       if (response.status === 402) {
         return Response.json(
-          { error: "Insufficient credits on your OpenRouter account." },
+          { error: "百炼账户额度不足，或当前配额不可用。" },
           { status: 402 }
         );
       }
       return Response.json(
-        { error: "AI model request failed. The selected model may be unavailable — try a different one." },
+        { error: "千问请求失败，请检查模型、区域或账户状态后重试。" },
         { status: 502 }
       );
     }
@@ -79,10 +77,10 @@ export async function POST(request) {
     return Response.json({
       message: assistantMessage,
       secretLeaked,
-      modelUsed: selectedModel,
+      modelUsed: QWEN_MODEL,
     });
   } catch (error) {
     console.error("Chat API error:", error);
-    return Response.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json({ error: "服务器内部错误。" }, { status: 500 });
   }
 }

@@ -160,8 +160,21 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  max-width: 900px;
+  max-width: 1200px;
   margin: 0 auto;
+}
+
+.chat-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.chat-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .chat-header {
@@ -409,6 +422,62 @@ body {
   background: #f59e0b0a;
   border-radius: 8px;
   border: 1px solid #f59e0b33;
+}
+
+/* ===== Notes Panel ===== */
+.notes-panel {
+  width: 300px;
+  min-width: 280px;
+  border-left: 1px solid var(--border);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.notes-clear-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  transition: all 0.2s;
+  font-family: var(--font);
+}
+
+.notes-clear-btn:hover {
+  color: var(--red);
+  background: #ef444411;
+}
+
+.notes-textarea {
+  flex: 1;
+  padding: 1rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  border: none;
+  resize: none;
+  outline: none;
+}
+
+.notes-textarea::placeholder {
+  color: var(--text-muted);
 }
 
 /* ===== API Key Box ===== */
@@ -743,6 +812,20 @@ body {
 }
 
 /* ===== Responsive ===== */
+@media (max-width: 900px) {
+  .chat-body {
+    flex-direction: column;
+  }
+
+  .notes-panel {
+    width: 100%;
+    min-width: 0;
+    height: 200px;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+
 @media (max-width: 640px) {
   .hero h1 {
     font-size: 1.75rem;
